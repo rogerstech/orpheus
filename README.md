@@ -8,7 +8,7 @@ One Flutter codebase for Windows, macOS, Linux, Android and iOS.
 - **Video:** plays the rest of the folder in order, resumes where you stopped, loads subtitle files that sit next to the video, audio/subtitle track picker.
 - **Music:** gapless queue, Play all / Shuffle per folder, tags (title/artist/album) from the files, cover art from `cover.jpg` / `folder.jpg`, mini player + Now Playing screen.
 - **Dark only:** no light theme, and the native window, title bar and launch screen are dark on every platform, so nothing flashes white.
-- **Passwords** go in the OS keychain (Keychain, Credential Manager, Android Keystore, libsecret).
+- **Passwords** go in the OS keychain (Keychain, Credential Manager, Android Keystore). On Linux they go in `~/.config/orpheus/passwords.json` (mode 0600), because the libsecret plugin crashes the app on systems with no keyring running.
 
 ## Build
 

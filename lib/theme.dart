@@ -56,6 +56,7 @@ ThemeData orpheusTheme() {
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: OrpheusColors.surfaceHigh,
       contentTextStyle: TextStyle(color: OrpheusColors.text),
+      actionTextColor: OrpheusColors.gold,
       behavior: SnackBarBehavior.floating,
     ),
     sliderTheme: const SliderThemeData(

@@ -74,11 +74,19 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     final native = player.platform;
     if (native is NativePlayer && !item.isLocal) {
       final base = item.title.toLowerCase();
+      final found = <(MediaItem, String)>[];
       for (final s in widget.subtitles) {
         if (s.title.toLowerCase().startsWith(base)) {
-          final label = s.title.length > item.title.length ? s.title.substring(item.title.length).replaceAll(RegExp(r'^[ ._-]+'), '') : 'External';
-          await native.command(['sub-add', StreamServer.instance.urlFor(s), 'auto', label.isEmpty ? 'External' : label]);
+          final rest = s.title.substring(item.title.length).replaceAll(RegExp(r'^[ ._-]+'), '');
+          found.add((s, rest.isEmpty ? 'External' : rest));
         }
+      }
+      // English (or an unlabelled file) first; that one is switched on, the rest wait in the menu.
+      bool english(String l) => RegExp(r'^(en|eng|english|external)\b', caseSensitive: false).hasMatch(l);
+      found.sort((a, b) => (english(a.$2) ? 0 : 1).compareTo(english(b.$2) ? 0 : 1));
+      for (var i = 0; i < found.length; i++) {
+        final (s, label) = found[i];
+        await native.command(['sub-add', StreamServer.instance.urlFor(s), i == 0 ? 'select' : 'auto', label]);
       }
     }
     // Resume.
@@ -112,7 +120,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   Future<void> _showTracks() async {
     final tracks = player.state.tracks;
-    final cur = player.state.track;
+    // What mpv is actually playing ("auto" in media_kit's state says nothing about that).
+    var aid = '', sid = 'no';
+    final native = player.platform;
+    if (native is NativePlayer) {
+      try {
+        aid = await native.getProperty('aid');
+        sid = await native.getProperty('sid');
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final cur = (audio: (id: aid), subtitle: (id: sid == 'no' || sid.isEmpty ? 'no' : sid));
     String label(String? title, String? lang, String id) {
       final parts = [if (title != null && title.isNotEmpty) title, if (lang != null && lang.isNotEmpty) lang.toUpperCase()];
       return parts.isEmpty ? 'Track $id' : parts.join(' · ');
