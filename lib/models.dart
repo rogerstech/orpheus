@@ -44,6 +44,11 @@ const _audio = {
 const _subs = {'srt', 'ass', 'ssa', 'vtt', 'sub', 'idx', 'sup'};
 const _images = {'jpg', 'jpeg', 'png', 'webp'};
 
+/// Types Orpheus registers itself for with Windows / macOS ("Open with" and default player).
+/// Left out on purpose: .iso (disk images should still mount) and .ts (also TypeScript source).
+final Set<String> associatedVideo = _video.difference({'iso', 'ts'});
+final Set<String> associatedAudio = Set.of(_audio);
+
 MediaKind kindOf(String name) {
   final ext = p.extension(name).replaceFirst('.', '').toLowerCase();
   if (_video.contains(ext)) return MediaKind.video;

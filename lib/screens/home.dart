@@ -2,14 +2,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import '../services/audio.dart';
+import '../services/file_open.dart';
 import '../services/smb_hub.dart';
 import '../services/sources.dart';
 import '../theme.dart';
 import '../widgets/mini_player.dart';
 import 'add_source.dart';
 import 'browser.dart';
-import 'video_player.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -17,16 +16,13 @@ class HomeScreen extends StatelessWidget {
   Future<void> _openFiles(BuildContext context) async {
     final files = await FilePicker.pickFiles(type: FileType.any);
     if (files.isEmpty || !context.mounted) return;
-    final items = files.where((f) => f.path != null).map((f) => MediaItem(path: f.path!)).toList();
-    final videos = items.where((i) => i.kind == MediaKind.video).toList();
-    final audio = items.where((i) => i.kind == MediaKind.audio).toList();
-    if (videos.isNotEmpty) {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPlayerScreen(items: videos, start: 0)));
-    } else if (audio.isNotEmpty) {
-      AudioController.instance.playQueue(audio, 0);
-    } else if (items.isNotEmpty) {
-      // Unknown extension: let mpv try it as a video. It plays far more than any list.
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPlayerScreen(items: items, start: 0)));
+    FileOpen.instance.open([for (final f in files) if (f.path != null) f.path!]);
+  }
+
+  Future<void> _makeDefault(BuildContext context) async {
+    final msg = await FileOpen.instance.makeDefault();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 8)));
     }
   }
 
@@ -60,6 +56,8 @@ class HomeScreen extends StatelessWidget {
         ]),
         actions: [
           IconButton(tooltip: 'Open files on this device', icon: const Icon(Icons.folder_open_outlined), onPressed: () => _openFiles(context)),
+          if (FileOpen.canBeDefault)
+            IconButton(tooltip: 'Make Orpheus the default player', icon: const Icon(Icons.star_border_rounded), onPressed: () => _makeDefault(context)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

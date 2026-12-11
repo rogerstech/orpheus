@@ -14,7 +14,11 @@ class SourceStore extends ChangeNotifier {
   static final instance = SourceStore._();
 
   static const _key = 'sources.v1';
-  static const _secure = FlutterSecureStorage();
+  // macOS builds are ad-hoc signed (self-install, no Apple team ID), and the
+  // data-protection keychain refuses those (-34018), so use the login keychain.
+  static const _secure = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   List<NasSource> _sources = [];
   List<NasSource> get sources => List.unmodifiable(_sources);
 

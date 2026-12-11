@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'screens/home.dart';
+import 'services/file_open.dart';
 import 'services/resume.dart';
 import 'services/sources.dart';
 import 'services/stream_server.dart';
 import 'theme.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -23,7 +24,10 @@ Future<void> main() async {
     ResumeStore.instance.load(),
     StreamServer.instance.start(),
   ]);
+  FileOpen.instance.init(args);
   runApp(const OrpheusApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) => FileOpen.instance.ready());
+  FileOpen.instance.registerWindows(); // no-op off Windows; doesn't block startup
 }
 
 class OrpheusApp extends StatelessWidget {
@@ -34,6 +38,7 @@ class OrpheusApp extends StatelessWidget {
     final theme = orpheusTheme();
     return MaterialApp(
       title: 'Orpheus',
+      navigatorKey: FileOpen.instance.navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: theme, // dark only: there is no light theme to switch to
       darkTheme: theme,
