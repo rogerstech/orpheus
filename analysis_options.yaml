@@ -1,0 +1,15 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.47 moved Material to package:material_ui, but media_kit_video still
+    # builds on package:flutter/material.dart. Using the same library keeps one
+    # Theme for the whole app (including the player controls), so dark stays dark.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**

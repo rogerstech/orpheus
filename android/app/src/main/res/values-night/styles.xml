@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Orpheus is dark whatever the phone's own setting is. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">@color/orpheus_bg</item>
+        <item name="android:navigationBarColor">@color/orpheus_bg</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/orpheus_bg</item>
+        <item name="android:statusBarColor">@color/orpheus_bg</item>
+        <item name="android:navigationBarColor">@color/orpheus_bg</item>
+    </style>
+</resources>
