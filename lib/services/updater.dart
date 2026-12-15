@@ -128,7 +128,9 @@ class Updater {
     ]);
     if (r.exitCode != 0) throw UpdateError('Couldn\'t unpack the update: ${r.stderr}'.trim());
     // the zip holds the app folder's contents (Orpheus.exe at its root)
-    if (!File('$fresh\\${exe.split('\\').last}').existsSync()) throw UpdateError('The update doesn\'t contain ${exe.split('\\').last}.');
+    final exeName = exe.split('\\').last.toLowerCase();
+    final hasExe = Directory(fresh).listSync().any((f) => f is File && f.path.split('\\').last.toLowerCase() == exeName);
+    if (!hasExe) throw UpdateError('The update doesn\'t contain $exeName.');
     final script = File('$work\\apply-update.cmd');
     script.writeAsStringSync([
       '@echo off',
