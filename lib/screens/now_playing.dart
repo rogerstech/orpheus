@@ -67,6 +67,15 @@ class NowPlayingScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconButton(
+                iconSize: 26,
+                tooltip: audio.shuffle ? 'Shuffle: on' : 'Shuffle: off',
+                isSelected: audio.shuffle,
+                color: audio.shuffle ? OrpheusColors.gold : OrpheusColors.dim,
+                icon: const Icon(Icons.shuffle_rounded),
+                onPressed: audio.toggleShuffle,
+              ),
+              const SizedBox(width: 8),
               IconButton(iconSize: 36, tooltip: 'Previous', icon: const Icon(Icons.skip_previous_rounded), onPressed: audio.previous),
               const SizedBox(width: 12),
               IconButton.filled(
@@ -77,6 +86,18 @@ class NowPlayingScreen extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               IconButton(iconSize: 36, tooltip: 'Next', icon: const Icon(Icons.skip_next_rounded), onPressed: audio.next),
+              const SizedBox(width: 8),
+              IconButton(
+                iconSize: 26,
+                tooltip: switch (audio.repeat) {
+                  LoopMode.off => 'Repeat: off',
+                  LoopMode.all => 'Repeat: all',
+                  LoopMode.one => 'Repeat: this song',
+                },
+                color: audio.repeat == LoopMode.off ? OrpheusColors.dim : OrpheusColors.gold,
+                icon: Icon(audio.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+                onPressed: audio.cycleRepeat,
+              ),
             ]),
           ]);
           final queue = ListView.builder(
@@ -94,6 +115,13 @@ class NowPlayingScreen extends StatelessWidget {
                 ),
                 title: Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: now ? OrpheusColors.gold : OrpheusColors.text)),
+                trailing: now
+                    ? null
+                    : IconButton(
+                        tooltip: 'Remove from queue',
+                        icon: const Icon(Icons.close_rounded, size: 18, color: OrpheusColors.dim),
+                        onPressed: () => audio.removeAt(i),
+                      ),
                 onTap: () => p.jump(i),
               );
             },

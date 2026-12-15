@@ -54,10 +54,27 @@ class _BrowserScreenState extends State<BrowserScreen> {
     }
   }
 
-  void _playAll(List<Smb2DirEntry> audio, {bool shuffle = false}) {
+  Future<void> _playAll(List<Smb2DirEntry> audio, {bool shuffle = false}) async {
+    final a = AudioController.instance;
     final items = audio.map(_item).toList();
-    if (shuffle) items.shuffle(Random());
-    AudioController.instance.playQueue(items, 0);
+    if (shuffle) {
+      // "Shuffle" turns shuffle on (like the button in Now Playing) and starts on a random song
+      if (!a.shuffle) await a.toggleShuffle();
+      await a.playQueue(items, Random().nextInt(items.length));
+    } else {
+      await a.playQueue(items, 0);
+    }
+  }
+
+  void _enqueue(List<Smb2DirEntry> entries, {required bool next}) {
+    final a = AudioController.instance;
+    final wasPlaying = a.active;
+    a.enqueue(entries.map(_item).toList(), next: next);
+    final what = entries.length == 1 ? '"${entries.first.name}"' : '${entries.length} songs';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 2),
+      content: Text(!wasPlaying ? 'Playing $what' : next ? '$what will play next' : 'Added $what to the queue'),
+    ));
   }
 
   @override
@@ -107,7 +124,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
                   if (i == 0) {
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Row(children: [
+                      child: Wrap(spacing: 0, runSpacing: 8, children: [
                         FilledButton.icon(
                           onPressed: () => _playAll(audio),
                           icon: const Icon(Icons.play_arrow_rounded),
@@ -118,6 +135,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
                           onPressed: () => _playAll(audio, shuffle: true),
                           icon: const Icon(Icons.shuffle_rounded),
                           label: const Text('Shuffle'),
+                        ),
+                        const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => _enqueue(audio, next: false),
+                          icon: const Icon(Icons.queue_music_rounded),
+                          label: const Text('Add all to queue'),
                         ),
                       ]),
                     );
@@ -137,7 +160,21 @@ class _BrowserScreenState extends State<BrowserScreen> {
                   ),
                   title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis),
                   subtitle: e.isDirectory ? null : Text(_size(e.size), style: const TextStyle(color: OrpheusColors.dim, fontSize: 12)),
-                  trailing: e.isDirectory ? const Icon(Icons.chevron_right, color: OrpheusColors.dim) : null,
+                  trailing: e.isDirectory
+                      ? const Icon(Icons.chevron_right, color: OrpheusColors.dim)
+                      : kind == MediaKind.audio
+                          ? PopupMenuButton<String>(
+                              tooltip: 'Queue',
+                              icon: const Icon(Icons.more_vert, color: OrpheusColors.dim),
+                              color: OrpheusColors.surfaceHigh,
+                              onSelected: (v) => _enqueue([e], next: v == 'next'),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'next', child: ListTile(dense: true, leading: Icon(Icons.playlist_play_rounded), title: Text('Play next'))),
+                                PopupMenuItem(value: 'end', child: ListTile(dense: true, leading: Icon(Icons.playlist_add_rounded), title: Text('Add to queue'))),
+                              ],
+                            )
+                          : null,
+                  onLongPress: kind == MediaKind.audio ? () => _enqueue([e], next: false) : null,
                   onTap: () => _open(e, all),
                 );
               },
