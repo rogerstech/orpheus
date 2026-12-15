@@ -53,8 +53,12 @@ jobs:
           cp -R build/macos/Build/Products/Release/Orpheus.app dmg/
           ln -s /Applications dmg/Applications
           hdiutil create -volname Orpheus -srcfolder dmg -ov -format UDZO Orpheus-macos.dmg
+      - name: Zip for the in-app updater
+        run: ditto -c -k --keepParent build/macos/Build/Products/Release/Orpheus.app Orpheus-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Orpheus-macos
-          path: Orpheus-macos.dmg
+          path: |
+            Orpheus-macos.dmg
+            Orpheus-macos.zip
           retention-days: 14

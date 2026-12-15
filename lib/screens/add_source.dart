@@ -103,7 +103,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
             child: ListView(padding: const EdgeInsets.all(20), children: [
               TextField(
                 controller: _host,
-                decoration: const InputDecoration(labelText: 'NAS address', hintText: '10.10.0.160 or nas.lan'),
+                decoration: const InputDecoration(labelText: 'NAS address', hintText: '192.168.1.50 or nas.local'),
                 keyboardType: TextInputType.url,
                 autocorrect: false,
               ),

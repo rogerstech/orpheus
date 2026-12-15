@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/file_open.dart';
+import '../services/updater.dart';
+import '../widgets/update_dialog.dart';
 import '../services/smb_hub.dart';
 import '../services/sources.dart';
 import '../theme.dart';
@@ -58,6 +60,23 @@ class HomeScreen extends StatelessWidget {
           IconButton(tooltip: 'Open files on this device', icon: const Icon(Icons.folder_open_outlined), onPressed: () => _openFiles(context)),
           if (FileOpen.canBeDefault)
             IconButton(tooltip: 'Make Orpheus the default player', icon: const Icon(Icons.star_border_rounded), onPressed: () => _makeDefault(context)),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            color: OrpheusColors.surfaceHigh,
+            onSelected: (v) {
+              if (v == 'update') showUpdateDialog(context);
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'update', child: ListTile(dense: true, leading: Icon(Icons.system_update_alt_rounded), title: Text('Check for updates'))),
+              PopupMenuItem(
+                enabled: false,
+                child: FutureBuilder<String>(
+                  future: Updater.currentVersion(),
+                  builder: (_, v) => Text('Orpheus ${v.data ?? ''}', style: const TextStyle(color: OrpheusColors.dim, fontSize: 12)),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

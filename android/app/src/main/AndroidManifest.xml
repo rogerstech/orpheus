@@ -2,6 +2,8 @@
     <!-- Reaching the NAS (SMB) and the in-app stream server. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- "Check for updates": hand the downloaded APK to the system installer -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:label="Orpheus"
         android:name="${applicationName}"
