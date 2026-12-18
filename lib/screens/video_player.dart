@@ -10,6 +10,7 @@ import '../services/audio.dart';
 import '../services/resume.dart';
 import '../services/stream_server.dart';
 import '../theme.dart';
+import '../widgets/home_button.dart';
 
 /// Full-screen video. Plays [items] from [start] onward, resumes where you left off,
 /// and loads subtitle files that sit next to the video ([subtitles], by base name).
@@ -184,6 +185,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     final desktop = Platform.isWindows || Platform.isLinux || Platform.isMacOS;
     final top = [
       MaterialCustomButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop()),
+      MaterialCustomButton(icon: const Icon(Icons.home_rounded), onPressed: () => goHome(context)),
       const SizedBox(width: 8),
       Expanded(
         child: Text(_current.title,

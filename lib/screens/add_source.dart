@@ -7,6 +7,7 @@ import '../models.dart';
 import '../services/smb_hub.dart';
 import '../services/sources.dart';
 import '../theme.dart';
+import '../widgets/home_button.dart';
 
 /// Add a NAS share: address + login → pick a share → name it.
 class AddSourceScreen extends StatefulWidget {
@@ -95,7 +96,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add a NAS share')),
+      appBar: AppBar(title: const Text('Add a NAS share'), actions: const [HomeButton()]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

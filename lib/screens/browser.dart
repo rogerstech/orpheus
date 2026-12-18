@@ -9,6 +9,7 @@ import '../services/smb_hub.dart';
 import '../theme.dart';
 import '../widgets/mini_player.dart';
 import 'video_player.dart';
+import '../widgets/home_button.dart';
 
 /// One folder on a NAS share. Shows folders, videos and music; everything else stays hidden.
 class BrowserScreen extends StatefulWidget {
@@ -91,7 +92,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
             style: const TextStyle(fontSize: 12, color: OrpheusColors.dim),
           ),
         ]),
-        actions: [IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _refresh)],
+        actions: [const HomeButton(), IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: _refresh)],
       ),
       bottomNavigationBar: const MiniPlayer(),
       body: FutureBuilder<List<Smb2DirEntry>>(

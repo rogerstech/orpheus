@@ -4,6 +4,7 @@ import '../services/audio.dart';
 import '../theme.dart';
 import '../widgets/cover.dart';
 import '../widgets/save_playlist.dart';
+import '../widgets/home_button.dart';
 
 class NowPlayingScreen extends StatelessWidget {
   const NowPlayingScreen({super.key});
@@ -16,6 +17,7 @@ class NowPlayingScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Now playing'),
         actions: [
+          const HomeButton(),
           ListenableBuilder(
             listenable: audio,
             builder: (context, _) => IconButton(

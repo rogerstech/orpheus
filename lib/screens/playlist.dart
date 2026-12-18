@@ -7,6 +7,7 @@ import '../services/playlists.dart';
 import '../theme.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/save_playlist.dart';
+import '../widgets/home_button.dart';
 
 /// One saved playlist: play or shuffle it, play from a song, take songs out, rename or delete.
 class PlaylistScreen extends StatelessWidget {
@@ -65,6 +66,7 @@ class PlaylistScreen extends StatelessWidget {
           appBar: AppBar(
             title: Text(l.name),
             actions: [
+              const HomeButton(),
               PopupMenuButton<String>(
                 tooltip: 'More',
                 color: OrpheusColors.surfaceHigh,
