@@ -30,6 +30,48 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _playlistStorage(BuildContext context) async {
+    final ps = PlaylistStore.instance;
+    final sources = SourceStore.instance.sources;
+    final current = ps.storageSourceId;
+    final pick = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Where playlists are saved'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text('On a NAS share, every device with that share added sees the same playlists '
+                '(kept in an "Orpheus" folder on the share).',
+                style: TextStyle(color: OrpheusColors.dim, fontSize: 13)),
+          ),
+          for (final s in sources)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, s.id),
+              child: Row(children: [
+                Icon(current == s.id ? Icons.radio_button_checked : Icons.radio_button_off, color: OrpheusColors.gold, size: 20),
+                const SizedBox(width: 12),
+                Expanded(child: Text('${s.name}  (${s.host} · ${s.share})')),
+              ]),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, ''),
+            child: Row(children: [
+              Icon(current == null ? Icons.radio_button_checked : Icons.radio_button_off, color: OrpheusColors.gold, size: 20),
+              const SizedBox(width: 12),
+              const Text('Only this device'),
+            ]),
+          ),
+        ],
+      ),
+    );
+    if (pick == null) return;
+    await ps.setStorage(pick.isEmpty ? null : pick);
+    if (context.mounted && ps.syncError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ps.syncError!)));
+    }
+  }
+
   Future<void> _remove(BuildContext context, NasSource s) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -67,8 +109,10 @@ class HomeScreen extends StatelessWidget {
             color: OrpheusColors.surfaceHigh,
             onSelected: (v) {
               if (v == 'update') showUpdateDialog(context);
+              if (v == 'playlists') _playlistStorage(context);
             },
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'playlists', child: ListTile(dense: true, leading: Icon(Icons.queue_music_rounded), title: Text('Where playlists are saved'))),
               const PopupMenuItem(value: 'update', child: ListTile(dense: true, leading: Icon(Icons.system_update_alt_rounded), title: Text('Check for updates'))),
               PopupMenuItem(
                 enabled: false,
@@ -108,7 +152,7 @@ class HomeScreen extends StatelessWidget {
           }
           return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
             if (lists.isNotEmpty) ...[
-              const _Header('Playlists'),
+              _Header('Playlists', trailing: _SyncBadge(PlaylistStore.instance)),
               for (final l in lists)
                 ListTile(
                   leading: const Icon(Icons.queue_music_rounded, color: OrpheusColors.gold),
@@ -144,12 +188,39 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.text);
+  const _Header(this.text, {this.trailing});
   final String text;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text(text.toUpperCase(), style: const TextStyle(color: OrpheusColors.dim, fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
+        child: Row(children: [
+          Text(text.toUpperCase(), style: const TextStyle(color: OrpheusColors.dim, fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ]),
       );
+}
+
+/// Small sign next to PLAYLISTS: syncing, shared on the NAS, or couldn't reach it.
+class _SyncBadge extends StatelessWidget {
+  const _SyncBadge(this.ps);
+  final PlaylistStore ps;
+
+  @override
+  Widget build(BuildContext context) {
+    final sid = ps.storageSourceId;
+    if (sid == null) {
+      return const Tooltip(message: 'Saved on this device only', child: Icon(Icons.smartphone_rounded, size: 14, color: OrpheusColors.dim));
+    }
+    if (ps.syncing) return const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5));
+    if (ps.syncError != null) {
+      return Tooltip(message: ps.syncError!, child: const Icon(Icons.cloud_off_rounded, size: 14, color: OrpheusColors.error));
+    }
+    final s = SourceStore.instance.byId(sid);
+    return Tooltip(
+      message: 'Shared through ${s?.name ?? 'the NAS'}: every device with this share sees them',
+      child: const Icon(Icons.cloud_done_rounded, size: 14, color: OrpheusColors.dim),
+    );
+  }
 }

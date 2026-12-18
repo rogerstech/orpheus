@@ -4,6 +4,7 @@ import 'package:dart_smb2/dart_smb2.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../services/playlists.dart';
 import '../services/smb_hub.dart';
 import '../services/sources.dart';
 import '../theme.dart';
@@ -83,6 +84,7 @@ class _AddSourceScreenState extends State<AddSourceScreen> {
     try {
       await SourceStore.instance.add(source, _pass.text);
       await SmbHub.instance.list(id, ''); // prove it works before closing
+      PlaylistStore.instance.sync(); // shared playlists may live on this share
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       await SourceStore.instance.remove(id);

@@ -20,8 +20,8 @@ Future<void> main(List<String> args) async {
     systemNavigationBarColor: OrpheusColors.bg,
     systemNavigationBarIconBrightness: Brightness.light,
   ));
+  await SourceStore.instance.load(); // playlists match songs to the shares added here
   await Future.wait([
-    SourceStore.instance.load(),
     PlaylistStore.instance.load(),
     ResumeStore.instance.load(),
     StreamServer.instance.start(),
@@ -30,7 +30,13 @@ Future<void> main(List<String> args) async {
   runApp(const OrpheusApp());
   WidgetsBinding.instance.addPostFrameCallback((_) => FileOpen.instance.ready());
   FileOpen.instance.registerWindows(); // no-op off Windows; doesn't block startup
+  // shared playlists: fetch now and whenever the app comes back to the front
+  PlaylistStore.instance.sync();
+  _lifecycle = AppLifecycleListener(onResume: PlaylistStore.instance.sync);
 }
+
+// ignore: unused_element
+AppLifecycleListener? _lifecycle;
 
 class OrpheusApp extends StatelessWidget {
   const OrpheusApp({super.key});

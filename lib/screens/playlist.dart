@@ -14,14 +14,18 @@ class PlaylistScreen extends StatelessWidget {
   const PlaylistScreen({super.key, required this.id});
   final String id;
 
+  /// Plays the songs this device can reach (songs on a share not added here are skipped).
   static Future<void> play(SavedPlaylist l, {int start = 0, bool shuffle = false}) async {
-    if (l.items.isEmpty) return;
+    final startItem = start < l.items.length ? l.items[start] : null;
+    final items = l.items.where(PlaylistStore.playable).toList();
+    if (items.isEmpty) return;
     final a = AudioController.instance;
     if (shuffle) {
       if (!a.shuffle) await a.toggleShuffle();
-      await a.playQueue(l.items, Random().nextInt(l.items.length));
+      await a.playQueue(items, Random().nextInt(items.length));
     } else {
-      await a.playQueue(l.items, start);
+      final at = startItem == null ? 0 : items.indexOf(startItem);
+      await a.playQueue(items, at < 0 ? 0 : at);
     }
   }
 
@@ -107,13 +111,18 @@ class PlaylistScreen extends StatelessWidget {
                   return ListTile(
                     dense: true,
                     leading: SizedBox(width: 28, child: Text('${i + 1}', textAlign: TextAlign.right, style: const TextStyle(color: OrpheusColors.dim))),
-                    title: Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: PlaylistStore.playable(it) ? OrpheusColors.text : OrpheusColors.dim)),
+                    subtitle: PlaylistStore.playable(it)
+                        ? null
+                        : Text('On ${it.sourceId!.split('|').skip(1).join(' / ')}: add that NAS share on this device to play it',
+                            style: const TextStyle(color: OrpheusColors.dim, fontSize: 12)),
                     trailing: IconButton(
                       tooltip: 'Remove from playlist',
                       icon: const Icon(Icons.close_rounded, size: 18, color: OrpheusColors.dim),
                       onPressed: () => store.removeSong(l, i),
                     ),
-                    onTap: () => play(l, start: i),
+                    onTap: PlaylistStore.playable(it) ? () => play(l, start: i) : null,
                   );
                 },
               ),
