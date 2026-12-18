@@ -63,6 +63,8 @@ void main() {
     expect(a.current!.title, 'song0');
     expect(names(a).toSet(), {'song0', 'song1', 'song2', 'song3', 'song4', 'song5', 'song6'});
     expect(a.player.state.playing, isTrue, reason: 'shuffling must not stop playback');
+    expect([for (final m in a.unshuffledQueue) m.title], ['song0', 'song5', 'song1', 'song2', 'song3', 'song4', 'song6'],
+        reason: 'Save as playlist keeps the unshuffled order');
 
     // shuffle off: original order back (including what we added), still on song0
     await a.toggleShuffle();

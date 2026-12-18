@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/audio.dart';
 import '../theme.dart';
 import '../widgets/cover.dart';
+import '../widgets/save_playlist.dart';
 
 class NowPlayingScreen extends StatelessWidget {
   const NowPlayingScreen({super.key});
@@ -15,6 +16,14 @@ class NowPlayingScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Now playing'),
         actions: [
+          ListenableBuilder(
+            listenable: audio,
+            builder: (context, _) => IconButton(
+              tooltip: 'Save as playlist',
+              icon: const Icon(Icons.playlist_add_rounded),
+              onPressed: audio.active ? () => saveQueueAsPlaylist(context) : null,
+            ),
+          ),
           IconButton(
             tooltip: 'Stop',
             icon: const Icon(Icons.stop_rounded),

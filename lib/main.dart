@@ -4,6 +4,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'screens/home.dart';
 import 'services/file_open.dart';
+import 'services/playlists.dart';
 import 'services/resume.dart';
 import 'services/sources.dart';
 import 'services/stream_server.dart';
@@ -21,6 +22,7 @@ Future<void> main(List<String> args) async {
   ));
   await Future.wait([
     SourceStore.instance.load(),
+    PlaylistStore.instance.load(),
     ResumeStore.instance.load(),
     StreamServer.instance.start(),
   ]);

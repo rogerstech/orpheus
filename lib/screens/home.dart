@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/file_open.dart';
+import '../services/playlists.dart';
 import '../services/updater.dart';
 import '../widgets/update_dialog.dart';
 import '../services/smb_hub.dart';
@@ -11,6 +12,7 @@ import '../theme.dart';
 import '../widgets/mini_player.dart';
 import 'add_source.dart';
 import 'browser.dart';
+import 'playlist.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -86,9 +88,10 @@ class HomeScreen extends StatelessWidget {
       ),
       bottomNavigationBar: const MiniPlayer(),
       body: ListenableBuilder(
-        listenable: store,
+        listenable: Listenable.merge([store, PlaylistStore.instance]),
         builder: (context, _) {
-          if (store.sources.isEmpty) {
+          final lists = PlaylistStore.instance.playlists;
+          if (store.sources.isEmpty && lists.isEmpty) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
@@ -104,6 +107,22 @@ class HomeScreen extends StatelessWidget {
             );
           }
           return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+            if (lists.isNotEmpty) ...[
+              const _Header('Playlists'),
+              for (final l in lists)
+                ListTile(
+                  leading: const Icon(Icons.queue_music_rounded, color: OrpheusColors.gold),
+                  title: Text(l.name),
+                  subtitle: Text('${l.items.length} song${l.items.length == 1 ? '' : 's'}', style: const TextStyle(color: OrpheusColors.dim)),
+                  trailing: IconButton(
+                    tooltip: 'Play',
+                    icon: const Icon(Icons.play_circle_outline_rounded, color: OrpheusColors.dim),
+                    onPressed: () => PlaylistScreen.play(l),
+                  ),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlaylistScreen(id: l.id))),
+                ),
+              if (store.sources.isNotEmpty) const _Header('NAS shares'),
+            ],
             for (final s in store.sources)
               ListTile(
                 leading: const Icon(Icons.dns_rounded, color: OrpheusColors.gold),
@@ -122,4 +141,15 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Text(text.toUpperCase(), style: const TextStyle(color: OrpheusColors.dim, fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
+      );
 }

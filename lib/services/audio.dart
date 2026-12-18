@@ -46,6 +46,16 @@ class AudioController extends ChangeNotifier {
   final _rng = Random();
 
   bool get active => index >= 0 && index < queue.length;
+
+  /// The queue in its unshuffled order (what "Save as playlist" keeps): shuffle is a way of
+  /// playing a list, not part of it.
+  List<MediaItem> get unshuffledQueue {
+    if (!shuffle || _original.isEmpty) return List.of(queue);
+    final inQueue = {for (final q in queue) q.key};
+    final ordered = [for (final u in _original) if (_byUri[u] != null && inQueue.contains(_byUri[u]!.key)) _byUri[u]!];
+    final seen = {for (final o in ordered) o.key};
+    return [...ordered, ...queue.where((q) => !seen.contains(q.key))];
+  }
   MediaItem? get current => active ? queue[index] : null;
 
   Future<void> _configure() async {
