@@ -3,7 +3,8 @@
 # Run on Titan (needs gh + ssh titanapp). Usage:
 #   tool/release.sh <version> [notes-file]
 # Steps: checks pubspec says <version> and the commit is pushed; runs (or reuses) the GitHub
-# Actions build for that commit (Windows zip, macOS dmg + zip); builds the Android APK on TitanApp
+# Actions build for that commit (Windows zip, macOS dmg + zip); builds the Android APK and the
+# Linux x64 tarball on TitanApp (x86, Ubuntu; the tarball holds one folder, orpheus/)
 # (⛔ always there: updates only install over an APK signed with TitanApp's debug keystore);
 # writes SHA256SUMS.txt; creates release v<version> in rogerstech/orpheus-releases.
 set -euo pipefail
@@ -33,8 +34,12 @@ rsync -a --delete --exclude build --exclude .dart_tool ./ titanapp:build/orpheus
 ssh titanapp 'cd ~/build/orpheus && export PATH=$HOME/flutter/bin:$PATH ANDROID_HOME=$HOME/android-sdk && flutter build apk --release >/dev/null'
 scp -q titanapp:build/orpheus/build/app/outputs/flutter-apk/app-release.apk "$OUT/Orpheus-android.apk"
 
-( cd "$OUT" && sha256sum Orpheus-windows-x64.zip Orpheus-macos.dmg Orpheus-macos.zip Orpheus-android.apk > SHA256SUMS.txt && cat SHA256SUMS.txt )
+echo "building Linux x64 on TitanApp..."
+ssh titanapp 'cd ~/build/orpheus && export PATH=$HOME/flutter/bin:$PATH && flutter build linux --release >/dev/null && cd build/linux/x64/release && rm -rf pkg && mkdir pkg && cp -a bundle pkg/orpheus && tar -C pkg -czf ../../../Orpheus-linux-x64.tar.gz orpheus && rm -rf pkg'
+scp -q titanapp:build/orpheus/build/Orpheus-linux-x64.tar.gz "$OUT/"
+
+( cd "$OUT" && sha256sum Orpheus-windows-x64.zip Orpheus-macos.dmg Orpheus-macos.zip Orpheus-android.apk Orpheus-linux-x64.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt )
 [ -n "$NOTES" ] || { NOTES="$OUT/notes.md"; git log -1 --format=%B > "$NOTES"; }
 gh release create "v$VER" -R "$REL" --title "Orpheus $VER" --notes-file "$NOTES" \
-  "$OUT"/Orpheus-windows-x64.zip "$OUT"/Orpheus-macos.dmg "$OUT"/Orpheus-macos.zip "$OUT"/Orpheus-android.apk "$OUT"/SHA256SUMS.txt
+  "$OUT"/Orpheus-windows-x64.zip "$OUT"/Orpheus-macos.dmg "$OUT"/Orpheus-macos.zip "$OUT"/Orpheus-android.apk "$OUT"/Orpheus-linux-x64.tar.gz "$OUT"/SHA256SUMS.txt
 echo "released: https://github.com/$REL/releases/tag/v$VER"

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -15,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 ///   Orpheus-macos.zip         macOS app bundle (ditto zip; swapped in place)
 ///   Orpheus-macos.dmg         macOS, for manual installs only
 ///   Orpheus-android.apk       Android (handed to the system installer)
+///   Orpheus-linux-x64.tar.gz  Linux x64 bundle folder (swapped in place)
 ///   SHA256SUMS.txt
 class Updater {
   static const repo = 'rogerstech/orpheus-releases';
@@ -27,6 +29,7 @@ class Updater {
     if (Platform.isWindows) return 'Orpheus-windows-x64.zip';
     if (Platform.isMacOS) return 'Orpheus-macos.zip';
     if (Platform.isAndroid) return 'Orpheus-android.apk';
+    if (Platform.isLinux && Abi.current() == Abi.linuxX64) return 'Orpheus-linux-x64.tar.gz';
     return null;
   }
 
@@ -113,6 +116,7 @@ class Updater {
     }
     if (Platform.isWindows) return _installWindows(file);
     if (Platform.isMacOS) return _installMac(file);
+    if (Platform.isLinux) return _installLinux(file);
     throw UpdateError('Updates aren\'t supported on this device.');
   }
 
@@ -167,6 +171,36 @@ class Updater {
       'rm -rf ${q('$bundle.old')}',
       'mv ${q(bundle)} ${q('$bundle.old')} && /usr/bin/ditto ${q(fresh.first.path)} ${q(bundle)} && rm -rf ${q('$bundle.old')} || mv ${q('$bundle.old')} ${q(bundle)}',
       'open ${q(bundle)}',
+      '',
+    ].join('\n'));
+    await Process.run('chmod', ['+x', script.path]);
+    await Process.start('/bin/sh', [script.path], mode: ProcessStartMode.detached);
+    return true;
+  }
+
+  static Future<bool> _installLinux(File tgz) async {
+    // the bundle folder: .../orpheus/orpheus (exe) + lib/ + data/
+    final exe = Platform.resolvedExecutable;
+    final appDir = File(exe).parent.path;
+    _checkWritable(File(appDir).parent.path);
+    final work = tgz.parent.path;
+    final fresh = Directory('$work/new');
+    if (fresh.existsSync()) fresh.deleteSync(recursive: true);
+    fresh.createSync(recursive: true);
+    final r = await Process.run('tar', ['-xzf', tgz.path, '-C', fresh.path]);
+    if (r.exitCode != 0) throw UpdateError('Couldn\'t unpack the update: ${r.stderr}'.trim());
+    // the archive holds one folder, "orpheus/", with the executable inside
+    final exeName = exe.split('/').last;
+    final bundle = '${fresh.path}/orpheus';
+    if (!File('$bundle/$exeName').existsSync()) throw UpdateError('The update doesn\'t contain $exeName.');
+    final script = File('$work/apply-update.sh');
+    String q(String s) => "'${s.replaceAll("'", "'\\''")}'";
+    script.writeAsStringSync([
+      '#!/bin/sh',
+      'while kill -0 $pid 2>/dev/null; do sleep 0.5; done',
+      'rm -rf ${q('$appDir.old')}',
+      'mv ${q(appDir)} ${q('$appDir.old')} && mv ${q(bundle)} ${q(appDir)} && rm -rf ${q('$appDir.old')} || mv ${q('$appDir.old')} ${q(appDir)}',
+      'setsid ${q(exe)} >/dev/null 2>&1 &',
       '',
     ].join('\n'));
     await Process.run('chmod', ['+x', script.path]);
