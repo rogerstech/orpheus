@@ -3,6 +3,7 @@ import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -126,31 +127,51 @@ class Updater {
     _checkWritable(appDir);
     final work = zip.parent.path;
     final fresh = '$work\\new';
+    String q(String v) => "'${v.replaceAll("'", "''")}'";
     final r = await Process.run('powershell', [
       '-NoProfile', '-NonInteractive', '-Command',
-      "Expand-Archive -LiteralPath '${zip.path}' -DestinationPath '$fresh' -Force",
+      'Expand-Archive -LiteralPath ${q(zip.path)} -DestinationPath ${q(fresh)} -Force',
     ]);
     if (r.exitCode != 0) throw UpdateError('Couldn\'t unpack the update: ${r.stderr}'.trim());
     // the zip holds the app folder's contents (Orpheus.exe at its root)
     final exeName = exe.split('\\').last.toLowerCase();
     final hasExe = Directory(fresh).listSync().any((f) => f is File && f.path.split('\\').last.toLowerCase() == exeName);
     if (!hasExe) throw UpdateError('The update doesn\'t contain $exeName.');
-    final script = File('$work\\apply-update.cmd');
-    script.writeAsStringSync([
-      '@echo off',
-      ':wait',
-      'tasklist /FI "PID eq $pid" 2>nul | find "$pid" >nul && (timeout /t 1 /nobreak >nul & goto wait)',
-      // copy over the old files (no /MIR: never delete anything else that lives in that folder)
-      'robocopy "$fresh" "$appDir" /E /R:10 /W:1 /NFL /NDL /NJH /NJS /NP >nul',
-      'start "" "$exe"',
-      '',
-    ].join('\r\n'));
-    // run the helper hidden (a plain detached cmd would flash a console window)
+    // PowerShell helper, logged to update.log next to the download. It waits for this process
+    // to exit (and ends it after 15 s if it lingers: libmpv threads can keep a closed app alive),
+    // copies the new files over the old ones (no /MIR: never delete anything else in that
+    // folder) and starts the app again, also when the copy failed, so Orpheus always comes back.
+    final script = File('$work\\apply-update.ps1');
+    script.writeAsStringSync(windowsHelper(work: work, fresh: fresh, appDir: appDir, exe: exe, pid: pid));
+    // detached = no console window, so nothing flashes
     await Process.start('powershell', [
-      '-NoProfile', '-WindowStyle', 'Hidden', '-Command',
-      "Start-Process -WindowStyle Hidden -FilePath cmd.exe -ArgumentList '/c','\"${script.path}\"'",
+      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script.path,
     ], mode: ProcessStartMode.detached);
     return true;
+  }
+
+  /// The Windows update helper (PowerShell). Public for tests.
+  @visibleForTesting
+  static String windowsHelper(
+      {required String work, required String fresh, required String appDir, required String exe, required int pid}) {
+    String q(String v) => "'${v.replaceAll("'", "''")}'";
+    return [
+      '\$log = ${q('$work\\update.log')}',
+      'function L(\$m) { Add-Content -LiteralPath \$log -Value ("{0}  {1}" -f (Get-Date -Format s), \$m) }',
+      'L "update helper started; waiting for Orpheus (pid $pid) to close"',
+      '\$p = Get-Process -Id $pid -ErrorAction SilentlyContinue',
+      'if (\$p -and -not \$p.WaitForExit(15000)) { L "still running after 15 s, ending it"; Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }',
+      '\$ok = \$false',
+      'for (\$i = 1; \$i -le 5 -and -not \$ok; \$i++) {',
+      '  & robocopy ${q(fresh)} ${q(appDir)} /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null',
+      '  \$rc = \$LASTEXITCODE; L "copy attempt \$(\$i): robocopy exit \$rc"',
+      '  if (\$rc -lt 8) { \$ok = \$true } else { Start-Sleep -Seconds 2 }',
+      '}',
+      'if (\$ok) { L "files updated" } else { L "COPY FAILED: starting the old version" }',
+      'Start-Process -FilePath ${q(exe)} -WorkingDirectory ${q(appDir)}',
+      'L "started Orpheus again"',
+      '',
+    ].join('\r\n');
   }
 
   static Future<bool> _installMac(File zip) async {
