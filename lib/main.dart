@@ -4,6 +4,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'screens/home.dart';
 import 'services/file_open.dart';
+import 'services/nas_path.dart';
 import 'services/playlists.dart';
 import 'services/resume.dart';
 import 'services/sources.dart';
@@ -21,6 +22,7 @@ Future<void> main(List<String> args) async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
   await SourceStore.instance.load(); // playlists match songs to the shares added here
+  await NasPath.refresh(); // mapped drives / mounts, so playlists save NAS paths
   await Future.wait([
     PlaylistStore.instance.load(),
     ResumeStore.instance.load(),
@@ -32,7 +34,10 @@ Future<void> main(List<String> args) async {
   FileOpen.instance.registerWindows(); // no-op off Windows; doesn't block startup
   // shared playlists: fetch now and whenever the app comes back to the front
   PlaylistStore.instance.sync();
-  _lifecycle = AppLifecycleListener(onResume: PlaylistStore.instance.sync);
+  _lifecycle = AppLifecycleListener(onResume: () async {
+    await NasPath.refresh();
+    await PlaylistStore.instance.sync();
+  });
 }
 
 // ignore: unused_element
